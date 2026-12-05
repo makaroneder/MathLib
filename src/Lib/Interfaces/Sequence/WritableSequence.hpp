@@ -12,14 +12,20 @@ namespace MathLib {
             if (index < this->GetSize()) return SetUnsafe(index, value);
             Panic("Index out of bounds");
         }
+        [[nodiscard]] bool AddUnique(const T& value) {
+            return this->Contains(value) || Add(value);
+        }
         [[nodiscard]] bool AddSequence(const Sequence<T>& other) {
             const size_t size = other.GetSize();
             for (size_t i = 0; i < size; i++)
                 if (!Add(other.AtUnsafe(i))) return false;
             return true;
         }
-        [[nodiscard]] bool AddUnique(const T& value) {
-            return this->Contains(value) || Add(value);
+        [[nodiscard]] bool AddSequenceUnique(const Sequence<T>& other) {
+            const size_t size = other.GetSize();
+            for (size_t i = 0; i < size; i++)
+                if (!AddUnique(other.AtUnsafe(i))) return false;
+            return true;
         }
         [[nodiscard]] bool SwapUnsafe(size_t x, size_t y) {
             const T tmp = this->AtUnsafe(x);

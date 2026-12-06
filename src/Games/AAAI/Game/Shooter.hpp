@@ -13,7 +13,7 @@ struct Shooter : MathLib::Comparable<Shooter> {
     Shooter(void);
     Shooter(const MathLib::Video* animation, const MathLib::Video* attackAnimation, float x, float y);
     [[nodiscard]] virtual bool Equals(const Shooter& other) const override;
-    void Draw(MathLib::Renderer& renderer, float offsetX, float offsetY) const;
+    void Draw(MathLib::Renderer& renderer, ssize_t cellSize, float offsetX, float offsetY) const;
 };
 
 #endif

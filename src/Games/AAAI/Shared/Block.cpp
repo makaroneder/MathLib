@@ -2,6 +2,7 @@
 
 Block::Block(void) : path(), x(SIZE_MAX), y(SIZE_MAX) {}
 Block::Block(ssize_t x, ssize_t y) : path(), x(x), y(y) {}
+Block::Block(const MathLib::SingleTypePair<ssize_t>& position) : path(), x(position.first), y(position.second) {}
 Block::Block(const MathLib::String& path, ssize_t x, ssize_t y) : path(path), x(x), y(y) {}
 bool Block::LessThanEqual(const Block& other) const {
     return x < other.x || (x == other.x && y <= other.y);

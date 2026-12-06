@@ -10,7 +10,7 @@
 #include <Defer.hpp>
 #include <iostream>
 
-MathLib::Aseprite LoadTexture(MathLib::FileSystem& fs, const MathLib::String& path) {
+[[nodiscard]] MathLib::Aseprite LoadTexture(MathLib::FileSystem& fs, const MathLib::String& path) {
     MathLib::Aseprite ret;
     if (!ret.LoadFromPath(fs, path) || ret.IsEmpty()) MathLib::Panic("Failed to load "_M + path);
     return ret;
@@ -23,9 +23,13 @@ void AddBullet(MathLib::Array<Bullet>& bullets, const Bullet& bullet) {
     }
     if (!bullets.Add(bullet)) MathLib::Panic("Failed to add bullet");
 }
+[[nodiscard]] bool CheckIfBlockExists(const MathLib::Sequence<Block>& blocks, const MathLib::Function<bool, Block, Block>& blockCompare, ssize_t x, ssize_t y) {
+    const size_t index = blocks.BinarySearch(blockCompare, Block(x, y));
+    return index != SIZE_MAX && blocks.AtUnsafe(index).path.GetSize();
+}
 void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windowManager) {
     // TODO: WalkingEnemy, WalkingEnemyRotation
-    // TODO: Edge, Vent, PlayerJump, Gun, CrowbarAttack, CrowbarIcon, Font, Log
+    // TODO: Vent, Gun, CrowbarAttack, CrowbarIcon, Font, Log
     MathLib::Directory dir1 = MathLib::Directory(rawFS, "Data/AAAI"_M);
     MathLib::Directory dir2 = MathLib::Directory(rawFS, "Data/MapGenerator"_M);
     MathLib::FileSystemUnion fs = MathLib::FileSystemUnion(dir1, dir2);
@@ -43,6 +47,9 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
     const MathLib::Aseprite playerMovementLeft = LoadTexture(fs, "PlayerMovement.aseprite");
     const MathLib::Video playerMovementRight = playerMovementLeft.Mirror();
     MathLib::Animation playerMovementAnimation = &playerMovementLeft;
+    const MathLib::Aseprite playerJumpLeft = LoadTexture(fs, "PlayerJump.aseprite");
+    const MathLib::Video playerJumpRight = playerJumpLeft.Mirror();
+    MathLib::Animation playerJumpAnimation = &playerJumpLeft;
     const MathLib::Aseprite bulletRight = LoadTexture(fs, "Bullet.aseprite");
     const MathLib::Video bulletLeft = bulletRight.Mirror();
     const MathLib::Video bulletDown = bulletRight.SwapXY();
@@ -64,35 +71,47 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
     const size_t centerX = width / 2;
     const size_t centerY = height / 2;
     const ssize_t cellSize = 32;
-    const float speedX = 10;
-    const float speedY = 10;
-    const float maxHP = 100;
-    const float maxPP = 100;
-    int8_t moveX = 0;
-    int8_t moveY = 0;
-    float offsetX = 0;
-    float offsetY = 0;
-    float hp = maxHP;
-    float pp = maxPP;
     MathLib::Array<Block> blocks;
     MathLib::Array<Index> index;
     LoadMap(rawFS, mapPath, blocks, index);
     const MathLib::ComparisionFunction<Block> blockCompare = MathLib::ComparisionFunctionType::GreaterThan;
     const MathLib::ComparisionFunction<Index> indexCompare = MathLib::ComparisionFunctionType::GreaterThan;
-    const size_t shooterIndex = index.BinarySearch(indexCompare, Index("Shooter.aseprite"));
+    float offsetX = 0;
+    float offsetY = 0;
+    if (true) {
+        const size_t playerIndex = index.BinarySearch(indexCompare, Index("PlayerIdle.aseprite"));
+        if (playerIndex == SIZE_MAX) MathLib::Panic("No player detected");
+        if (index.AtUnsafe(playerIndex).positions.GetSize() != 1) MathLib::Panic("More than 1 player present");
+        offsetX = (index.AtUnsafe(playerIndex).positions.AtUnsafe(0).first - 4) * cellSize;
+        offsetY = (index.AtUnsafe(playerIndex).positions.AtUnsafe(0).second - 4) * cellSize - playerIdle->GetHeight() / 2;
+        const size_t playerBlock = blocks.BinarySearch(blockCompare, Block(index.AtUnsafe(playerIndex).positions.AtUnsafe(0)));
+        blocks.AtUnsafe(playerBlock).path = "";
+    }
     MathLib::Array<Shooter> shooters;
-    if (shooterIndex != SIZE_MAX) {
-        const size_t size = index.AtUnsafe(shooterIndex).positions.GetSize();
-        shooters = size;
-        for (size_t i = 0; i < size; i++) {
-            const size_t j = blocks.BinarySearch(blockCompare, Block(index.AtUnsafe(shooterIndex).positions.AtUnsafe(i).first, index.AtUnsafe(shooterIndex).positions.AtUnsafe(i).second));
-            if (j == SIZE_MAX) MathLib::Panic("Corrupted index");
-            blocks.AtUnsafe(j).path = "";
-            shooters.AtUnsafe(i) = Shooter(&shooter, &shooterAttack, index.AtUnsafe(shooterIndex).positions.AtUnsafe(i).first * cellSize, index.AtUnsafe(shooterIndex).positions.AtUnsafe(i).second * cellSize);
+    if (true) {
+        const size_t shooterIndex = index.BinarySearch(indexCompare, Index("Shooter.aseprite"));
+        if (shooterIndex != SIZE_MAX) {
+            const size_t size = index.AtUnsafe(shooterIndex).positions.GetSize();
+            shooters = size;
+            for (size_t i = 0; i < size; i++) {
+                const size_t j = blocks.BinarySearch(blockCompare, Block(index.AtUnsafe(shooterIndex).positions.AtUnsafe(i)));
+                if (j == SIZE_MAX) MathLib::Panic("Corrupted index");
+                blocks.AtUnsafe(j).path = "";
+                shooters.AtUnsafe(i) = Shooter(&shooter, &shooterAttack, index.AtUnsafe(shooterIndex).positions.AtUnsafe(i).first * cellSize, index.AtUnsafe(shooterIndex).positions.AtUnsafe(i).second * cellSize);
+            }
         }
     }
     MathLib::Dictionary<MathLib::String, MathLib::Aseprite> cachedTextures;
     MathLib::Array<Bullet> bullets;
+    const float speedX = 100;
+    const float gravity = 100;
+    const float maxHP = 100;
+    const float maxPP = 100;
+    const float maxAirTime = 0.5;
+    int8_t moveX = 0;
+    float airTime = 0;
+    float hp = maxHP;
+    float pp = maxPP;
     float prevTime = MathLib::GetTime();
     while (true) {
         const float time = MathLib::GetTime();
@@ -103,7 +122,7 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
         mapRenderer.Fill(0);
         DrawMap(mapRenderer, cellSize, offsetX, offsetY, blocks, fs, cachedTextures);
         // TODO: Shooter logic
-        for (const Shooter& shooter : shooters) shooter.Draw(mapRenderer, offsetX, offsetY);    
+        for (const Shooter& shooter : shooters) shooter.Draw(mapRenderer, cellSize, offsetX, offsetY);    
         for (Bullet& bullet : bullets)
             if (!bullet.Draw(mapRenderer, offsetX, offsetY, deltaTime)) bullet = Bullet();
         if (!renderer->CopyImage(mapRenderer, centerX, centerY)) MathLib::Panic("Failed to draw map");
@@ -113,9 +132,23 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
         renderer->DrawImage(cornerRightBottom, width - uiPadX - 5 + cornerLeftTop.GetWidth() / 2, height - uiPadY - 5 + cornerLeftTop.GetHeight() / 2);
         renderer->DrawImage(hpImage, uiPadX / 2, MathLib::Lerp<float, float>(sliderEndHeight, sliderStartHeight, hp / maxHP));
         renderer->DrawImage(ppImage, width - uiPadX / 2, MathLib::Lerp<float, float>(sliderEndHeight, sliderStartHeight, pp / maxPP));
-        if (moveX || moveY) {
-            offsetX += speedX * moveX * deltaTime;
-            offsetY += speedY * moveY * deltaTime;
+        bool fallsDown = false;
+        if (true) {
+            const ssize_t x = offsetX / cellSize + 4;
+            const ssize_t y = (offsetY + playerIdle->GetHeight()) / cellSize + 4;
+            fallsDown = !CheckIfBlockExists(blocks, blockCompare, x + 1, y) && !CheckIfBlockExists(blocks, blockCompare, x, y);
+            if (airTime > 0) {
+                airTime -= deltaTime;
+                offsetY -= gravity * deltaTime;
+            }
+            if (fallsDown && airTime <= 0) offsetY += gravity * deltaTime;
+        }
+        if (moveX) offsetX += speedX * moveX * deltaTime;
+        if (fallsDown) {
+            playerJumpAnimation.Draw(*renderer, centerX, centerY);
+            playerJumpAnimation.Update(deltaTime);
+        }
+        else if (moveX) {
             playerMovementAnimation.Draw(*renderer, centerX, centerY);
             playerMovementAnimation.Update(deltaTime);
         }
@@ -127,16 +160,14 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
         const MathLib::Event event = renderer->GetEvent();
         if (event.type == MathLib::Event::Type::Quit) break;
         else if (event.type == MathLib::Event::Type::KeyPressed) switch (event.key) {
-            case 'w': {
-                moveY = event.pressed ? -1 : 0;
-                break;
-            }
-            case 's': {
-                moveY = event.pressed ? 1 : 0;
+            case ' ': {
+                if (!event.pressed || fallsDown) break;
+                airTime = maxAirTime;
                 break;
             }
             case 'a': {
                 if (moveX != -1) {
+                    playerJumpAnimation = &playerJumpLeft;
                     playerMovementAnimation = &playerMovementLeft;
                     playerIdle = &playerIdleLeft;
                 }
@@ -145,6 +176,7 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
             }
             case 'd': {
                 if (moveX != 1) {
+                    playerJumpAnimation = &playerJumpRight;
                     playerMovementAnimation = &playerMovementRight;
                     playerIdle = &playerIdleRight;
                 }

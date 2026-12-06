@@ -59,7 +59,7 @@ void AddBlockToIndex(const Block& block, MathLib::Array<Index>& index) {
     }
     if (!index.AtUnsafe(tmp).positions.Add(MathLib::SingleTypePair<ssize_t>(block.x, block.y))) MathLib::Panic("Failed to add block position to index");
     if (!index.AtUnsafe(tmp).positions.CocktailShakerSort(MathLib::MakeFunctionT<bool, MathLib::SingleTypePair<ssize_t>, MathLib::SingleTypePair<ssize_t>>([](MathLib::SingleTypePair<ssize_t> a, MathLib::SingleTypePair<ssize_t> b) -> bool {
-        return Block(a.first, a.second) > Block(b.first, b.second);
+        return Block(a) > Block(b);
     }))) MathLib::Panic("Failed to sort index entry");
 }
 void AddBlock(const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {

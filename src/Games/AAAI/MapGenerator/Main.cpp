@@ -76,7 +76,7 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
                 }
                 DrawTextureSelecion(i, currentFile, dy, x, y, *renderer, dir, fileList, cachedTextures);
             }
-            DrawTextureSelecion(currentFile, currentFile, dy, sx, sy, *renderer, dir, fileList, cachedTextures);
+            if (size) DrawTextureSelecion(currentFile, currentFile, dy, sx, sy, *renderer, dir, fileList, cachedTextures);
             if (drawGrid) renderer->DrawGrid(centerX, centerY, cellSize, cellSize, drawCellX, drawCellY, UINT32_MAX);
             renderer->DrawLinePararellToOX(0, width, height - uiHeight, 0xffff00ff);
         }

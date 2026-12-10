@@ -1,3 +1,18 @@
+// Copyright (C) 2026  Mikołaj Staliński <mikistal45@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 #include "Bullet.hpp"
 #include "Shooter.hpp"
 #include "../Shared/Map.hpp"
@@ -29,7 +44,8 @@ void AddBullet(MathLib::Array<Bullet>& bullets, const Bullet& bullet) {
 }
 void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windowManager) {
     // TODO: WalkingEnemy, WalkingEnemyRotation
-    // TODO: Vent, Gun, CrowbarAttack, CrowbarIcon, Font, Log
+    // TODO: AIHater, Alcoholic, Artist, CyberSecuritySpecialist, VibeCoder
+    // TODO: Respawn, Vent, Gun, CrowbarAttack, CrowbarIcon, Font, Log
     MathLib::Directory dir1 = MathLib::Directory(rawFS, "Data/AAAI"_M);
     MathLib::Directory dir2 = MathLib::Directory(rawFS, "Data/MapGenerator"_M);
     MathLib::FileSystemUnion fs = MathLib::FileSystemUnion(dir1, dir2);

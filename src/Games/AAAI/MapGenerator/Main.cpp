@@ -1,8 +1,24 @@
+// Copyright (C) 2026  Mikołaj Staliński <mikistal45@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 #include "../Shared/Map.hpp"
 #include <Image/Aseprite/Aseprite.hpp>
 #include <Interfaces/Dictionary.hpp>
 #include <FileSystem/Directory.hpp>
 #include <WindowManager.hpp>
+#include <Font/PSF1.hpp>
 #include <Defer.hpp>
 #include <Grid.hpp>
 #include <iostream>
@@ -32,6 +48,9 @@ void DrawTextureSelecion(size_t i, size_t currentFile, size_t& dy, size_t& x, si
 void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowManager) {
     MathLib::Directory dir = MathLib::Directory(fs, "Data/MapGenerator"_M);
     const MathLib::String outputPath = "bin/Map.bin";
+    const MathLib::String fontPath = "Data/Fonts/zap-light16.psf";
+    MathLib::PSF1 font;
+    if (!font.LoadFromPath(fs, fontPath)) MathLib::Panic("Failed to load font");
     const size_t uiHeight = 192;
     const size_t width = 320;
     const size_t height = 320 + uiHeight;
@@ -79,6 +98,31 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
             if (size) DrawTextureSelecion(currentFile, currentFile, dy, sx, sy, *renderer, dir, fileList, cachedTextures);
             if (drawGrid) renderer->DrawGrid(centerX, centerY, cellSize, cellSize, drawCellX, drawCellY, UINT32_MAX);
             renderer->DrawLinePararellToOX(0, width, height - uiHeight, 0xffff00ff);
+            ssize_t drawX = 0;
+            const ssize_t drawY = renderer->GetHeight() - font.GetHeight();
+            renderer->PutsFromLeft('['_M, font, drawX, drawY, UINT32_MAX, 0);
+            drawX += font.GetWidth();
+            if (offsetX < 0) {
+                renderer->PutsFromLeft('-'_M, font, drawX, drawY, UINT32_MAX, 0);
+                drawX += font.GetWidth();
+            }
+            if (true) {
+                const MathLib::String str = MathLib::ToString(MathLib::Abs(offsetX), 10);
+                renderer->PutsFromLeft(str, font, drawX, drawY, UINT32_MAX, 0);
+                drawX += font.GetWidth() * str.GetSize();
+            }
+            renderer->PutsFromLeft(", "_M, font, drawX, drawY, UINT32_MAX, 0);
+            drawX += font.GetWidth() * 2;
+            if (offsetY > 0) {
+                renderer->PutsFromLeft('-'_M, font, drawX, drawY, UINT32_MAX, 0);
+                drawX += font.GetWidth();
+            }
+            if (true) {
+                const MathLib::String str = MathLib::ToString(MathLib::Abs(offsetY), 10);
+                renderer->PutsFromLeft(str, font, drawX, drawY, UINT32_MAX, 0);
+                drawX += font.GetWidth() * str.GetSize();
+            }
+            renderer->PutsFromLeft(']'_M, font, drawX, drawY, UINT32_MAX, 0);
         }
         if (!renderer->Update()) MathLib::Panic("Failed to update UI");
         const MathLib::Event event = renderer->GetEvent();

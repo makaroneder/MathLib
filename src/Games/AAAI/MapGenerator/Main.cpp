@@ -14,7 +14,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "../Shared/Map.hpp"
-#include "../Shared/FileList.hpp"
 #include <Image/Aseprite/Aseprite.hpp>
 #include <Interfaces/Dictionary.hpp>
 #include <FileSystem/Directory.hpp>
@@ -25,6 +24,16 @@
 #include <JSON.hpp>
 #include <iostream>
 
+MathLib::Array<MathLib::String> GetFileList(MathLib::FileSystem& fs) {
+    const MathLib::Array<MathLib::FileInfo> fileInfos = fs.ReadDirectory(""_M);
+    MathLib::Array<MathLib::String> fileList;
+    for (const MathLib::FileInfo& fileInfo : fileInfos) {
+        if (fileInfo.type != MathLib::FileInfo::Type::File) continue;
+        if (!fileInfo.path.EndsWith(".aseprite"_M)) continue;
+        if (!fileList.Add(fileInfo.path)) MathLib::Panic("Failed to read directory");
+    }
+    return fileList;
+}
 void DrawTextureSelecion(size_t i, size_t currentFile, size_t& dy, size_t& x, size_t& y, MathLib::Renderer& renderer, MathLib::FileSystem& fs, const MathLib::Array<MathLib::String>& fileList, MathLib::Dictionary<MathLib::String, MathLib::Aseprite>& cachedTextures) {
     const MathLib::Image texture = LoadTexture(fileList.AtUnsafe(i), fs, cachedTextures).AtUnsafe(0);
     renderer.DrawImage(texture, x + texture.GetWidth() / 2, y + texture.GetHeight() / 2);
@@ -49,9 +58,12 @@ void FindBlock(const ssize_t x, const ssize_t y, const MathLib::Array<Block>& bl
         block = i;
     }
 }
+size_t GetProfileCount(MathLib::FileSystem& fs, const MathLib::Array<MathLib::String>& fileList, size_t currentFile) {
+    MathLib::JSON json;
+    return json.LoadFromPath(fs, fileList.AtUnsafe(currentFile) + ".json") ? json.GetChildrenCount() : 1;
+}
 void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowManager) {
     MathLib::Directory dir = MathLib::Directory(fs, "Data/MapGenerator"_M);
-    const MathLib::String profilePath = "bin/Profiles.json";
     const MathLib::String mapPath = "bin/Map.bin";
     const MathLib::String fontPath = "Data/Fonts/zap-light16.psf";
     MathLib::PSF1 font;
@@ -109,31 +121,7 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
             if (drawGrid) renderer->DrawGrid(centerX, centerY, cellSize, cellSize, drawCellX, drawCellY, UINT32_MAX);
             renderer->DrawLinePararellToOX(0, width, height - uiHeight, 0xffff00ff);
             ssize_t drawX = 0;
-            ssize_t drawY = renderer->GetHeight() - font.GetHeight() * 3;
-            renderer->PutsFromLeft("Select mode: "_M + (selectForeground ? "foreground" : "background"), font, drawX, drawY, UINT32_MAX, 0);
-            drawY += font.GetHeight();
-            renderer->PutsFromLeft("Draw mode: "_M, font, drawX, drawY, UINT32_MAX, 0);
-            drawX += font.GetWidth() * 11;
-            switch (drawMode) {
-                case DrawMode::All: {
-                    renderer->PutsFromLeft("all"_M, font, drawX, drawY, UINT32_MAX, 0);
-                    break;
-                }
-                case DrawMode::BackgroundOnly: {
-                    renderer->PutsFromLeft("background only"_M, font, drawX, drawY, UINT32_MAX, 0);
-                    break;
-                }
-                case DrawMode::ForegroundOnly: {
-                    renderer->PutsFromLeft("foreground only"_M, font, drawX, drawY, UINT32_MAX, 0);
-                    break;
-                }
-                default: {
-                    renderer->PutsFromLeft("unknown"_M, font, drawX, drawY, UINT32_MAX, 0);
-                    break;
-                }
-            }
-            drawX = 0;
-            drawY += font.GetHeight();
+            ssize_t drawY = renderer->GetHeight() - font.GetHeight();
             renderer->PutsFromLeft("Position: ["_M, font, drawX, drawY, UINT32_MAX, 0);
             drawX += font.GetWidth() * 11;
             if (offsetX < 0) {
@@ -157,21 +145,58 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
                 drawX += font.GetWidth() * str.GetSize();
             }
             renderer->PutsFromLeft(']'_M, font, drawX, drawY, UINT32_MAX, 0);
+            drawX = 0;
+            drawY -= font.GetHeight();
+            renderer->PutsFromLeft("Draw mode: "_M, font, drawX, drawY, UINT32_MAX, 0);
+            drawX += font.GetWidth() * 11;
+            switch (drawMode) {
+                case DrawMode::All: {
+                    renderer->PutsFromLeft("all"_M, font, drawX, drawY, UINT32_MAX, 0);
+                    break;
+                }
+                case DrawMode::BackgroundOnly: {
+                    renderer->PutsFromLeft("background only"_M, font, drawX, drawY, UINT32_MAX, 0);
+                    break;
+                }
+                case DrawMode::ForegroundOnly: {
+                    renderer->PutsFromLeft("foreground only"_M, font, drawX, drawY, UINT32_MAX, 0);
+                    break;
+                }
+                default: {
+                    renderer->PutsFromLeft("unknown"_M, font, drawX, drawY, UINT32_MAX, 0);
+                    break;
+                }
+            }
+            drawX = 0;
+            drawY -= font.GetHeight();
+            renderer->PutsFromLeft("Select mode: "_M + (selectForeground ? "foreground" : "background"), font, drawX, drawY, UINT32_MAX, 0);
+            drawY -= font.GetHeight();
+            renderer->PutsFromLeft("Current profile: "_M + MathLib::ToString(currentProfile, 10) + '/' + MathLib::ToString(GetProfileCount(dir, fileList, currentFile), 10), font, drawX, drawY, UINT32_MAX, 0);
         }
         if (!renderer->Update()) MathLib::Panic("Failed to update UI");
         const MathLib::Event event = renderer->GetEvent();
         if (event.type == MathLib::Event::Type::Quit) break;
         if (event.type == MathLib::Event::Type::KeyPressed && event.pressed) switch (event.key) {
+            case '0' ... '9': {
+                const size_t selected = event.key - '0';
+                const size_t max = GetProfileCount(dir, fileList, currentFile);
+                if (max <= selected) break;
+                currentProfile = selected;
+                update = true;
+                break;
+            }
             case 'q': {
                 if (fileList.IsEmpty()) break;
                 if (!currentFile) currentFile = fileList.GetSize() - 1;
                 else currentFile--;
+                currentProfile = 0;
                 update = true;
                 break;
             }
             case 'e': {
                 if (fileList.IsEmpty()) break;
                 currentFile = (currentFile + 1) % fileList.GetSize();
+                currentProfile = 0;
                 update = true;
                 break;
             }

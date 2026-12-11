@@ -1,0 +1,9 @@
+[
+    {
+        "hp": 100,
+        "pp": 100,
+        "speed": 100,
+        "airTime": 0.5,
+        "player": true
+    }
+]

@@ -97,6 +97,19 @@ namespace MathLib {
                 if (AtUnsafe(i + start) != other.AtUnsafe(i)) return false;
             return true;
         }
+        [[nodiscard]] bool EndsWith(const T& value) const {
+            const size_t size = GetSize();
+            return size && AtUnsafe(size - 1) == value;
+        }
+        [[nodiscard]] bool EndsWith(const Sequence<T>& other) const {
+            const size_t size1 = GetSize();
+            const size_t size2 = other.GetSize();
+            if (size1 < size2) return false;
+            const size_t start = size1 - size2;
+            for (size_t i = start; i < size1; i++)
+                if (AtUnsafe(i) != other.AtUnsafe(i - start)) return false;
+            return true;
+        }
         [[nodiscard]] size_t BinarySearch(const Function<bool, T, T>& compare, const T& value, size_t start = 0) const {
             return BinarySearch(compare, value, start, GetSize());
         }

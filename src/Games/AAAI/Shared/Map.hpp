@@ -21,14 +21,21 @@
 #include <Interfaces/Dictionary.hpp>
 #include <Image/Aseprite/Aseprite.hpp>
 
-void SortMap(MathLib::Array<Block>& blocks);
-void SortIndex(MathLib::Array<Index>& index);
-void RemoveBlock(size_t i, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index);
-void AddBlock(const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index);
-void OverwriteBlock(size_t i, const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index);
-void SaveMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index);
-void LoadMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index);
-void DrawMap(MathLib::Renderer& renderer, ssize_t cellSize, ssize_t offsetX, ssize_t offsetY, const MathLib::Array<Block>& blocks, MathLib::FileSystem& fs, MathLib::Dictionary<MathLib::String, MathLib::Aseprite>& cachedTextures);
+enum class DrawMode : uint8_t {
+    All,
+    BackgroundOnly,
+    ForegroundOnly,
+    Count,
+};
+void RemoveForegroundBlock(size_t i, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index);
+void AddForegroundBlock(const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index);
+void OverwriteForegroundBlock(size_t i, const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index);
+void RemoveBackgroundBlock(size_t i, MathLib::Array<Block>& blocks);
+void AddBackgroundBlock(const Block& block, MathLib::Array<Block>& blocks);
+void OverwriteBackgroundBlock(size_t i, const Block& block, MathLib::Array<Block>& blocks);
+void SaveMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib::Array<Block>& foreground, MathLib::Array<Block>& background, MathLib::Array<Index>& index);
+void LoadMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib::Array<Block>& foreground, MathLib::Array<Block>& background, MathLib::Array<Index>& index);
+void DrawMap(MathLib::Renderer& renderer, ssize_t cellSize, ssize_t offsetX, ssize_t offsetY, const MathLib::Array<Block>& foreground, const MathLib::Array<Block>& background, DrawMode mode, MathLib::FileSystem& fs, MathLib::Dictionary<MathLib::String, MathLib::Aseprite>& cachedTextures);
 [[nodiscard]] MathLib::Aseprite LoadTexture(const MathLib::String& texture, MathLib::FileSystem& fs, MathLib::Dictionary<MathLib::String, MathLib::Aseprite>& cachedTextures);
 
 #endif

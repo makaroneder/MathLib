@@ -21,13 +21,16 @@
 #include <Font/PSF1.hpp>
 #include <Defer.hpp>
 #include <Grid.hpp>
+#include <JSON.hpp>
 #include <iostream>
 
 MathLib::Array<MathLib::String> GetFileList(MathLib::FileSystem& fs) {
     const MathLib::Array<MathLib::FileInfo> fileInfos = fs.ReadDirectory(""_M);
     MathLib::Array<MathLib::String> fileList;
-    for (const MathLib::FileInfo& fileInfo : fileInfos)
-        if (fileInfo.type == MathLib::FileInfo::Type::File && !fileList.Add(fileInfo.path)) MathLib::Panic("Failed to read directory");
+    for (const MathLib::FileInfo& fileInfo : fileInfos) {
+        if (fileInfo.type != MathLib::FileInfo::Type::File || fileInfo.path == "Templates.json") continue;
+        if (!fileList.Add(fileInfo.path)) MathLib::Panic("Failed to read directory");
+    }
     return fileList;
 }
 void DrawTextureSelecion(size_t i, size_t currentFile, size_t& dy, size_t& x, size_t& y, MathLib::Renderer& renderer, MathLib::FileSystem& fs, const MathLib::Array<MathLib::String>& fileList, MathLib::Dictionary<MathLib::String, MathLib::Aseprite>& cachedTextures) {
@@ -44,6 +47,15 @@ void DrawTextureSelecion(size_t i, size_t currentFile, size_t& dy, size_t& x, si
     x = 0;
     y += dy;
     dy = 0;
+}
+void FindBlock(const ssize_t x, const ssize_t y, const MathLib::Array<Block>& blocks, size_t& block, size_t& free) {
+    for (size_t i = 0; i < blocks.GetSize(); i++) {
+        if (blocks.AtUnsafe(i).x != x || blocks.AtUnsafe(i).y != y) {
+            if (free == SIZE_MAX && blocks.AtUnsafe(i).path.IsEmpty()) free = i;
+            continue;
+        }
+        block = i;
+    }
 }
 void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowManager) {
     MathLib::Directory dir = MathLib::Directory(fs, "Data/MapGenerator"_M);
@@ -63,13 +75,16 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
     if (!renderer) MathLib::Panic("Failed to create renderer");
     defer(delete renderer);
     MathLib::Dictionary<MathLib::String, MathLib::Aseprite> cachedTextures;
-    MathLib::Array<MathLib::String> fileList = GetFileList(dir);
+    const MathLib::Array<MathLib::String> fileList = GetFileList(dir);
     size_t currentFile = 0;
     ssize_t offsetX = 0;
     ssize_t offsetY = 0;
-    MathLib::Array<Block> blocks;
+    DrawMode drawMode = DrawMode::All;
+    bool selectForeground = true;
+    MathLib::Array<Block> foreground;
+    MathLib::Array<Block> background;
     MathLib::Array<Index> index;
-    LoadMap(fs, outputPath, blocks, index);
+    LoadMap(fs, outputPath, foreground, background, index);
     bool drawGrid = true;
     bool update = true;
     MathLib::num_t prevTime = MathLib::GetTime();
@@ -80,7 +95,7 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
         if (update) {
             update = false;
             renderer->Fill(0);
-            DrawMap(*renderer, cellSize, offsetX * cellSize, offsetY * cellSize, blocks, dir, cachedTextures);
+            DrawMap(*renderer, cellSize, offsetX * cellSize, offsetY * cellSize, foreground, background, drawMode, dir, cachedTextures);
             renderer->FillRectangle(centerX, height - uiHeight / 2, width, uiHeight, 0x000000ff);
             const size_t size = fileList.GetSize();
             size_t dy = 0;
@@ -99,9 +114,33 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
             if (drawGrid) renderer->DrawGrid(centerX, centerY, cellSize, cellSize, drawCellX, drawCellY, UINT32_MAX);
             renderer->DrawLinePararellToOX(0, width, height - uiHeight, 0xffff00ff);
             ssize_t drawX = 0;
-            const ssize_t drawY = renderer->GetHeight() - font.GetHeight();
-            renderer->PutsFromLeft('['_M, font, drawX, drawY, UINT32_MAX, 0);
-            drawX += font.GetWidth();
+            ssize_t drawY = renderer->GetHeight() - font.GetHeight() * 3;
+            renderer->PutsFromLeft("Select mode: "_M + (selectForeground ? "foreground" : "background"), font, drawX, drawY, UINT32_MAX, 0);
+            drawY += font.GetHeight();
+            renderer->PutsFromLeft("Draw mode: "_M, font, drawX, drawY, UINT32_MAX, 0);
+            drawX += font.GetWidth() * 11;
+            switch (drawMode) {
+                case DrawMode::All: {
+                    renderer->PutsFromLeft("all"_M, font, drawX, drawY, UINT32_MAX, 0);
+                    break;
+                }
+                case DrawMode::BackgroundOnly: {
+                    renderer->PutsFromLeft("background only"_M, font, drawX, drawY, UINT32_MAX, 0);
+                    break;
+                }
+                case DrawMode::ForegroundOnly: {
+                    renderer->PutsFromLeft("foreground only"_M, font, drawX, drawY, UINT32_MAX, 0);
+                    break;
+                }
+                default: {
+                    renderer->PutsFromLeft("unknown"_M, font, drawX, drawY, UINT32_MAX, 0);
+                    break;
+                }
+            }
+            drawX = 0;
+            drawY += font.GetHeight();
+            renderer->PutsFromLeft("Position: ["_M, font, drawX, drawY, UINT32_MAX, 0);
+            drawX += font.GetWidth() * 11;
             if (offsetX < 0) {
                 renderer->PutsFromLeft('-'_M, font, drawX, drawY, UINT32_MAX, 0);
                 drawX += font.GetWidth();
@@ -128,28 +167,26 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
         const MathLib::Event event = renderer->GetEvent();
         if (event.type == MathLib::Event::Type::Quit) break;
         if (event.type == MathLib::Event::Type::KeyPressed && event.pressed) switch (event.key) {
-            case 'f': {
-                SaveMap(fs, outputPath, blocks, index);
-                break;
-            }
-            case 'v': {
-                LoadMap(fs, outputPath, blocks, index);
-                update = true;
-                break;
-            }
-            case 'x': {
-                blocks = MathLib::Array<Block>();
-                update = true;
-                break;
-            }
-            case 'r': {
-                cachedTextures = MathLib::Dictionary<MathLib::String, MathLib::Aseprite>();
-                fileList = GetFileList(dir);
+            case 'q': {
+                if (fileList.IsEmpty()) break;
+                if (!currentFile) currentFile = fileList.GetSize() - 1;
+                else currentFile--;
                 update = true;
                 break;
             }
             case 'e': {
-                if (!fileList.IsEmpty()) currentFile = (currentFile + 1) % fileList.GetSize();
+                if (fileList.IsEmpty()) break;
+                currentFile = (currentFile + 1) % fileList.GetSize();
+                update = true;
+                break;
+            }
+            case 'c': {
+                drawMode = (DrawMode)(((uint8_t)drawMode + 1) % (uint8_t)DrawMode::Count);
+                update = true;
+                break;
+            }
+            case 'v': {
+                selectForeground = !selectForeground;
                 update = true;
                 break;
             }
@@ -185,25 +222,26 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
             const ssize_t y = event.mouseY / cellSize + offsetY;
             size_t block = SIZE_MAX;
             size_t free = SIZE_MAX;
-            for (size_t i = 0; i < blocks.GetSize(); i++) {
-                if (blocks.AtUnsafe(i).x != x || blocks.AtUnsafe(i).y != y) {
-                    if (free == SIZE_MAX && blocks.AtUnsafe(i).path.IsEmpty()) free = i;
-                    continue;
-                }
-                block = i;
-            }
+            FindBlock(x, y, selectForeground ? foreground : background, block, free);
             switch (event.mouseButton) {
                 case MathLib::Event::MouseButton::Left: {
                     const Block tmp = Block(fileList.AtUnsafe(currentFile), x, y);
-                    if (block != SIZE_MAX) OverwriteBlock(block, tmp, blocks, index);
-                    else if (free != SIZE_MAX) OverwriteBlock(free, tmp, blocks, index);
-                    else AddBlock(tmp, blocks, index);
+                    if (selectForeground) {
+                        if (block != SIZE_MAX) OverwriteForegroundBlock(block, tmp, foreground, index);
+                        else if (free != SIZE_MAX) OverwriteForegroundBlock(free, tmp, foreground, index);
+                        else AddForegroundBlock(tmp, foreground, index);
+                    }
+                    else {
+                        if (block != SIZE_MAX) OverwriteBackgroundBlock(block, tmp, background);
+                        else if (free != SIZE_MAX) OverwriteBackgroundBlock(free, tmp, background);
+                        else AddBackgroundBlock(tmp, background);
+                    }
                     break;
                 }
                 case MathLib::Event::MouseButton::Right: {
                     if (block == SIZE_MAX) break;
-                    RemoveBlock(block, blocks, index);
-                    SortMap(blocks);
+                    if (selectForeground) RemoveForegroundBlock(block, foreground, index);
+                    else RemoveBackgroundBlock(block, background);
                     break;
                 }
                 default: break;
@@ -211,5 +249,5 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
             update = true;
         }
     }
-    SaveMap(fs, outputPath, blocks, index);
+    SaveMap(fs, outputPath, foreground, background, index);
 }

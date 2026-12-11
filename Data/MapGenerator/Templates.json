@@ -1,0 +1,18 @@
+{
+    "Default": {},
+    "Player": {
+        "HP": "float",
+        "PP": "float",
+        "Speed": "float",
+        "AirTime": "float",
+        "JumpAnimation": "string",
+        "MovementAnimation": "string"
+    },
+    "Shooter": {
+        "HP": "float",
+        "AttackAnimation": "string"
+    },
+    "Block": {
+        "Walkable": "bool"
+    }
+}

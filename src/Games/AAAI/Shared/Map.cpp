@@ -17,21 +17,24 @@
 #include <Interfaces/ComparisionFunction.hpp>
 
 void SortMap(MathLib::Array<Block>& blocks) {
-    if (!blocks.CocktailShakerSort(MathLib::ComparisionFunction<Block>(MathLib::ComparisionFunctionType::GreaterThan))) MathLib::Panic("Failed to sort map");
+    if (!blocks.BubbleSort(MathLib::ComparisionFunction<Block>(MathLib::ComparisionFunctionType::GreaterThan))) MathLib::Panic("Failed to sort map");
 }
 void SortIndex(MathLib::Array<Index>& index) {
-    if (!index.CocktailShakerSort(MathLib::ComparisionFunction<Index>(MathLib::ComparisionFunctionType::GreaterThan))) MathLib::Panic("Failed to sort index");
+    if (!index.BubbleSort(MathLib::ComparisionFunction<Index>(MathLib::ComparisionFunctionType::GreaterThan))) MathLib::Panic("Failed to sort index");
 }
-void SaveMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
+void SaveMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib::Array<Block>& foreground, MathLib::Array<Block>& background, MathLib::Array<Index>& index) {
     MathLib::File file = fs.Open(outputPath, MathLib::OpenMode::Write);
     if (!file.Write<size_t>(index.GetSize())) MathLib::Panic("Failed to save index count");
     for (const Index& tmp : index)
         if (!tmp.Save(file)) MathLib::Panic("Failed to save index");
-    if (!file.Write<size_t>(blocks.GetSize())) MathLib::Panic("Failed to save block count");
-    for (const Block& block : blocks)
-        if (!block.Save(file)) MathLib::Panic("Failed to save block");
+    if (!file.Write<size_t>(foreground.GetSize())) MathLib::Panic("Failed to save foreground block count");
+    for (const Block& block : foreground)
+        if (!block.Save(file)) MathLib::Panic("Failed to save foreground block");
+    if (!file.Write<size_t>(background.GetSize())) MathLib::Panic("Failed to save background block count");
+    for (const Block& block : background)
+        if (!block.Save(file)) MathLib::Panic("Failed to save background block");
 }
-void LoadMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
+void LoadMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib::Array<Block>& foreground, MathLib::Array<Block>& background, MathLib::Array<Index>& index) {
     MathLib::File file = fs.Open(outputPath, MathLib::OpenMode::Read);
     if (!file.Exists()) return;
     size_t indexCount;
@@ -39,13 +42,18 @@ void LoadMap(MathLib::FileSystem& fs, const MathLib::String& outputPath, MathLib
     index = indexCount;
     for (Index& tmp : index)
         if (!tmp.Load(file)) MathLib::Panic("Failed to load index");
-    size_t blockCount;
-    if (!file.Read<size_t>(blockCount)) MathLib::Panic("Failed to load block count");
-    blocks = blockCount;
-    for (Block& block : blocks)
-        if (!block.Load(file)) MathLib::Panic("Failed to load block");
+    size_t fgBlockCount;
+    if (!file.Read<size_t>(fgBlockCount)) MathLib::Panic("Failed to load foreground block count");
+    foreground = fgBlockCount;
+    for (Block& block : foreground)
+        if (!block.Load(file)) MathLib::Panic("Failed to load foreground block");
+    size_t bgBlockCount;
+    if (!file.Read<size_t>(bgBlockCount)) MathLib::Panic("Failed to load background block count");
+    background = bgBlockCount;
+    for (Block& block : background)
+        if (!block.Load(file)) MathLib::Panic("Failed to load background block");
 }
-void RemoveBlock(size_t i, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
+void RemoveForegroundBlockInternal(size_t i, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
     if (blocks.AtUnsafe(i).path.IsEmpty()) return;
     const MathLib::ComparisionFunction<Index> compare = MathLib::ComparisionFunction<Index>(MathLib::ComparisionFunctionType::GreaterThan);
     const size_t tmp = index.BinarySearch(compare, Index(blocks.AtUnsafe(i).path));
@@ -64,6 +72,10 @@ void RemoveBlock(size_t i, MathLib::Array<Block>& blocks, MathLib::Array<Index>&
     index.AtUnsafe(tmp).positions = positions;
     blocks.AtUnsafe(i) = Block();
 }
+void RemoveForegroundBlock(size_t i, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
+    RemoveForegroundBlockInternal(i, blocks, index);
+    SortMap(blocks);
+}
 void AddBlockToIndex(const Block& block, MathLib::Array<Index>& index) {
     const MathLib::ComparisionFunction<Index> compare = MathLib::ComparisionFunction<Index>(MathLib::ComparisionFunctionType::GreaterThan);
     const size_t tmp = index.BinarySearch(compare, Index(block.path));
@@ -77,29 +89,48 @@ void AddBlockToIndex(const Block& block, MathLib::Array<Index>& index) {
         return Block(a) > Block(b);
     }))) MathLib::Panic("Failed to sort index entry");
 }
-void AddBlock(const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
+void AddForegroundBlock(const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
     AddBlockToIndex(block, index);
-    if (!blocks.Add(block)) MathLib::Panic("Failed to add block");
+    if (!blocks.Add(block)) MathLib::Panic("Failed to add foreground block");
     SortMap(blocks);
 }
-void OverwriteBlock(size_t i, const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
-    if (blocks.AtUnsafe(i).path.GetSize()) RemoveBlock(i, blocks, index);
+void OverwriteForegroundBlock(size_t i, const Block& block, MathLib::Array<Block>& blocks, MathLib::Array<Index>& index) {
+    if (blocks.AtUnsafe(i).path.GetSize()) RemoveForegroundBlockInternal(i, blocks, index);
     AddBlockToIndex(block, index);
     blocks.AtUnsafe(i) = block;
     SortMap(blocks);
 }
-void DrawMap(MathLib::Renderer& renderer, ssize_t cellSize, ssize_t offsetX, ssize_t offsetY, const MathLib::Array<Block>& blocks, MathLib::FileSystem& fs, MathLib::Dictionary<MathLib::String, MathLib::Aseprite>& cachedTextures) {
+void RemoveBackgroundBlock(size_t i, MathLib::Array<Block>& blocks) {
+    blocks.AtUnsafe(i) = Block();
+    SortMap(blocks);
+}
+void AddBackgroundBlock(const Block& block, MathLib::Array<Block>& blocks) {
+    if (!blocks.Add(block)) MathLib::Panic("Failed to add background block");
+    SortMap(blocks);
+}
+void OverwriteBackgroundBlock(size_t i, const Block& block, MathLib::Array<Block>& blocks) {
+    blocks.AtUnsafe(i) = block;
+    SortMap(blocks);
+}
+void DrawMap(MathLib::Renderer& renderer, ssize_t cellSize, ssize_t offsetX, ssize_t offsetY, const MathLib::Array<Block>& foreground, const MathLib::Array<Block>& background, DrawMode mode, MathLib::FileSystem& fs, MathLib::Dictionary<MathLib::String, MathLib::Aseprite>& cachedTextures) {
     const MathLib::ComparisionFunction<Block> compare = MathLib::ComparisionFunction<Block>(MathLib::ComparisionFunctionType::GreaterThan);
+    const MathLib::Array<Block>* const blocks[] = {
+        (mode == DrawMode::All || mode == DrawMode::ForegroundOnly) ? &foreground : nullptr,
+        (mode == DrawMode::All || mode == DrawMode::BackgroundOnly) ? &background : nullptr,
+    };
     const ssize_t minBlocksX = offsetX / cellSize;
     const ssize_t minBlocksY = offsetY / cellSize;
     const ssize_t maxBlocksX = (renderer.GetWidth() + offsetX + cellSize - 1) / cellSize;
     const ssize_t maxBlocksY = (renderer.GetHeight() + offsetY + cellSize - 1) / cellSize;
     for (ssize_t y = minBlocksY; y < maxBlocksY; y++) {
         for (ssize_t x = minBlocksX; x < maxBlocksX; x++) {
-            const size_t i = blocks.BinarySearch(compare, Block(x, y));
-            if (i == SIZE_MAX || blocks.AtUnsafe(i).path.IsEmpty()) continue;
-            const MathLib::Image texture = LoadTexture(blocks.AtUnsafe(i).path, fs, cachedTextures).AtUnsafe(0);
-            renderer.DrawImage(texture, x * cellSize - offsetX + texture.GetWidth() / 2, y * cellSize + cellSize - offsetY - texture.GetHeight() / 2);
+            for (uint8_t i = 0; i < 2; i++) {
+                if (!blocks[i]) continue;
+                const size_t j = blocks[i]->BinarySearch(compare, Block(x, y));
+                if (j == SIZE_MAX || blocks[i]->AtUnsafe(j).path.IsEmpty()) continue;
+                const MathLib::Image texture = LoadTexture(blocks[i]->AtUnsafe(j).path, fs, cachedTextures).AtUnsafe(0);
+                renderer.DrawImage(texture, x * cellSize - offsetX + texture.GetWidth() / 2, y * cellSize + cellSize - offsetY - texture.GetHeight() / 2);
+            }
         }
     }
 }

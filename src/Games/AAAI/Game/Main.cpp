@@ -87,9 +87,10 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
     const size_t centerX = width / 2;
     const size_t centerY = height / 2;
     const ssize_t cellSize = 32;
-    MathLib::Array<Block> blocks;
+    MathLib::Array<Block> foreground;
+    MathLib::Array<Block> background;
     MathLib::Array<Index> index;
-    LoadMap(rawFS, mapPath, blocks, index);
+    LoadMap(rawFS, mapPath, foreground, background, index);
     const MathLib::ComparisionFunction<Block> blockCompare = MathLib::ComparisionFunctionType::GreaterThan;
     const MathLib::ComparisionFunction<Index> indexCompare = MathLib::ComparisionFunctionType::GreaterThan;
     float offsetX = 0;
@@ -100,8 +101,8 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
         if (index.AtUnsafe(playerIndex).positions.GetSize() != 1) MathLib::Panic("More than 1 player present");
         offsetX = (index.AtUnsafe(playerIndex).positions.AtUnsafe(0).first - 4) * cellSize;
         offsetY = (index.AtUnsafe(playerIndex).positions.AtUnsafe(0).second - 4) * cellSize - playerIdle->GetHeight() / 2;
-        const size_t playerBlock = blocks.BinarySearch(blockCompare, Block(index.AtUnsafe(playerIndex).positions.AtUnsafe(0)));
-        blocks.AtUnsafe(playerBlock).path = "";
+        const size_t playerBlock = foreground.BinarySearch(blockCompare, Block(index.AtUnsafe(playerIndex).positions.AtUnsafe(0)));
+        foreground.AtUnsafe(playerBlock).path = "";
     }
     MathLib::Array<Shooter> shooters;
     if (true) {
@@ -110,9 +111,9 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
             const size_t size = index.AtUnsafe(shooterIndex).positions.GetSize();
             shooters = size;
             for (size_t i = 0; i < size; i++) {
-                const size_t j = blocks.BinarySearch(blockCompare, Block(index.AtUnsafe(shooterIndex).positions.AtUnsafe(i)));
+                const size_t j = foreground.BinarySearch(blockCompare, Block(index.AtUnsafe(shooterIndex).positions.AtUnsafe(i)));
                 if (j == SIZE_MAX) MathLib::Panic("Corrupted index");
-                blocks.AtUnsafe(j).path = "";
+                foreground.AtUnsafe(j).path = "";
                 shooters.AtUnsafe(i) = Shooter(&shooter, &shooterAttack, index.AtUnsafe(shooterIndex).positions.AtUnsafe(i).first * cellSize, index.AtUnsafe(shooterIndex).positions.AtUnsafe(i).second * cellSize);
             }
         }
@@ -136,7 +137,7 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
         prevTime = time;
         if (!renderer->CopyFromBuffer(ui)) MathLib::Panic("Failed to draw UI");
         mapRenderer.Fill(0);
-        DrawMap(mapRenderer, cellSize, offsetX, offsetY, blocks, fs, cachedTextures);
+        DrawMap(mapRenderer, cellSize, offsetX, offsetY, foreground, background, DrawMode::All, fs, cachedTextures);
         // TODO: Shooter logic
         for (const Shooter& shooter : shooters) shooter.Draw(mapRenderer, cellSize, offsetX, offsetY);    
         for (Bullet& bullet : bullets)
@@ -152,7 +153,7 @@ void Main(int, char**, MathLib::FileSystem& rawFS, MathLib::WindowManager& windo
         if (true) {
             const ssize_t x = offsetX / cellSize + 4;
             const ssize_t y = (offsetY + playerIdle->GetHeight()) / cellSize + 4;
-            fallsDown = !CheckIfBlockExists(blocks, blockCompare, x + 1, y) && !CheckIfBlockExists(blocks, blockCompare, x, y);
+            fallsDown = !CheckIfBlockExists(foreground, blockCompare, x + 1, y) && !CheckIfBlockExists(foreground, blockCompare, x, y);
             if (airTime > 0) {
                 airTime -= deltaTime;
                 offsetY -= gravity * deltaTime;

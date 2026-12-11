@@ -73,6 +73,9 @@ namespace MathLib {
     String JSON::GetValue(void) const {
         return value;
     }
+    String JSON::GetName(void) const {
+        return name;
+    }
     size_t JSON::GetChildrenCount(void) const {
         return children.GetSize();
     }

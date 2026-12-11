@@ -31,6 +31,7 @@ namespace MathLib {
         JSON(Type type, const Sequence<char>& name, const Sequence<char>& value);
         [[nodiscard]] Type GetType(void) const;
         [[nodiscard]] String GetValue(void) const;
+        [[nodiscard]] String GetName(void) const;
         [[nodiscard]] size_t GetChildrenCount(void) const;
         [[nodiscard]] bool AddChild(const JSON& child);
         [[nodiscard]] Expected<JSON> GetChild(const Sequence<char>& name) const;

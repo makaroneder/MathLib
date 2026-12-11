@@ -14,6 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "../Shared/Map.hpp"
+#include "../Shared/FileList.hpp"
 #include <Image/Aseprite/Aseprite.hpp>
 #include <Interfaces/Dictionary.hpp>
 #include <FileSystem/Directory.hpp>
@@ -24,15 +25,6 @@
 #include <JSON.hpp>
 #include <iostream>
 
-MathLib::Array<MathLib::String> GetFileList(MathLib::FileSystem& fs) {
-    const MathLib::Array<MathLib::FileInfo> fileInfos = fs.ReadDirectory(""_M);
-    MathLib::Array<MathLib::String> fileList;
-    for (const MathLib::FileInfo& fileInfo : fileInfos) {
-        if (fileInfo.type != MathLib::FileInfo::Type::File || fileInfo.path == "Templates.json") continue;
-        if (!fileList.Add(fileInfo.path)) MathLib::Panic("Failed to read directory");
-    }
-    return fileList;
-}
 void DrawTextureSelecion(size_t i, size_t currentFile, size_t& dy, size_t& x, size_t& y, MathLib::Renderer& renderer, MathLib::FileSystem& fs, const MathLib::Array<MathLib::String>& fileList, MathLib::Dictionary<MathLib::String, MathLib::Aseprite>& cachedTextures) {
     const MathLib::Image texture = LoadTexture(fileList.AtUnsafe(i), fs, cachedTextures).AtUnsafe(0);
     renderer.DrawImage(texture, x + texture.GetWidth() / 2, y + texture.GetHeight() / 2);
@@ -59,7 +51,8 @@ void FindBlock(const ssize_t x, const ssize_t y, const MathLib::Array<Block>& bl
 }
 void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowManager) {
     MathLib::Directory dir = MathLib::Directory(fs, "Data/MapGenerator"_M);
-    const MathLib::String outputPath = "bin/Map.bin";
+    const MathLib::String profilePath = "bin/Profiles.json";
+    const MathLib::String mapPath = "bin/Map.bin";
     const MathLib::String fontPath = "Data/Fonts/zap-light16.psf";
     MathLib::PSF1 font;
     if (!font.LoadFromPath(fs, fontPath)) MathLib::Panic("Failed to load font");
@@ -77,6 +70,8 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
     MathLib::Dictionary<MathLib::String, MathLib::Aseprite> cachedTextures;
     const MathLib::Array<MathLib::String> fileList = GetFileList(dir);
     size_t currentFile = 0;
+    // TODO: currentProfile
+    size_t currentProfile = 0;
     ssize_t offsetX = 0;
     ssize_t offsetY = 0;
     DrawMode drawMode = DrawMode::All;
@@ -84,7 +79,7 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
     MathLib::Array<Block> foreground;
     MathLib::Array<Block> background;
     MathLib::Array<Index> index;
-    LoadMap(fs, outputPath, foreground, background, index);
+    LoadMap(fs, mapPath, foreground, background, index);
     bool drawGrid = true;
     bool update = true;
     MathLib::num_t prevTime = MathLib::GetTime();
@@ -225,7 +220,7 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
             FindBlock(x, y, selectForeground ? foreground : background, block, free);
             switch (event.mouseButton) {
                 case MathLib::Event::MouseButton::Left: {
-                    const Block tmp = Block(fileList.AtUnsafe(currentFile), x, y);
+                    const Block tmp = Block(fileList.AtUnsafe(currentFile), currentProfile, x, y);
                     if (selectForeground) {
                         if (block != SIZE_MAX) OverwriteForegroundBlock(block, tmp, foreground, index);
                         else if (free != SIZE_MAX) OverwriteForegroundBlock(free, tmp, foreground, index);
@@ -249,5 +244,5 @@ void Main(int, char**, MathLib::FileSystem& fs, MathLib::WindowManager& windowMa
             update = true;
         }
     }
-    SaveMap(fs, outputPath, foreground, background, index);
+    SaveMap(fs, mapPath, foreground, background, index);
 }

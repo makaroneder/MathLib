@@ -15,18 +15,18 @@
 
 #include "Block.hpp"
 
-Block::Block(void) : path(), x(SIZE_MAX), y(SIZE_MAX) {}
-Block::Block(ssize_t x, ssize_t y) : path(), x(x), y(y) {}
-Block::Block(const MathLib::SingleTypePair<ssize_t>& position) : path(), x(position.first), y(position.second) {}
-Block::Block(const MathLib::String& path, ssize_t x, ssize_t y) : path(path), x(x), y(y) {}
+Block::Block(void) : path(), profile(SIZE_MAX), x(SIZE_MAX), y(SIZE_MAX) {}
+Block::Block(ssize_t x, ssize_t y) : path(), profile(SIZE_MAX), x(x), y(y) {}
+Block::Block(const MathLib::SingleTypePair<ssize_t>& position) : path(), profile(SIZE_MAX), x(position.first), y(position.second) {}
+Block::Block(const MathLib::String& path, size_t profile, ssize_t x, ssize_t y) : path(path), profile(profile), x(x), y(y) {}
 bool Block::LessThanEqual(const Block& other) const {
     return x < other.x || (x == other.x && y <= other.y);
 }
 bool Block::Save(MathLib::Writable& file) const {
-    return file.Write<ssize_t>(x) && file.Write<ssize_t>(y) && file.Puts(path) + file.Write<char>('\0');
+    return file.Write<ssize_t>(x) && file.Write<ssize_t>(y) && file.Write<size_t>(profile) && file.Puts(path) + file.Write<char>('\0');
 }
 bool Block::Load(MathLib::Readable& file) {
-    if (!file.Read<ssize_t>(x) || !file.Read<ssize_t>(y)) return false;
+    if (!file.Read<ssize_t>(x) || !file.Read<ssize_t>(y) || !file.Read<size_t>(profile)) return false;
     path = file.ReadUntil('\0');
     return true;
 }

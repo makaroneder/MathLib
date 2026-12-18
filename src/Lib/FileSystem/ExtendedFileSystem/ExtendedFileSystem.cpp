@@ -185,6 +185,8 @@ namespace MathLib {
             if (ReadInode(inode, buff, nameLength, off + sizeof(ExtendedFileSystemDirectoryEntry)) != nameLength) return Array<FileInfo>();
             off += dir.size;
             if ((nameLength == 1 && buff[0] == '.') || (nameLength == 2 && buff[0] == '.' && buff[1] == '.')) continue;
+            const String name = buff;
+            if (name == "lost+found") continue;
             FileInfo::Type type = FileInfo::Type::Unknown;
             if (superblock.majorVersion >= 1 && superblock.directoriesWithTypes) switch (dir.typeIndicator) {
                 case ExtendedFileSystemDirectoryEntry::TypeIndicator::File: {
@@ -208,7 +210,7 @@ namespace MathLib {
                 }
                 default: break;
             }
-            if (!ret.Add(FileInfo(type, String(buff)))) return Array<FileInfo>();
+            if (!ret.Add(FileInfo(type, name))) return Array<FileInfo>();
         }
         return ret;
     }

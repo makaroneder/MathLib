@@ -90,7 +90,7 @@ P3Table: resb 4096
 P2Tables: resb 4096 * P2TableCount
 align 16
 Stack:
-    .bottom: resb 2 * 4096
+    .bottom: resb 3 * 4096
     .top:
 
 section .data

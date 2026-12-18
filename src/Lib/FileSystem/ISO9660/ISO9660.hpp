@@ -22,6 +22,7 @@
 namespace MathLib {
     // TODO: Add extensions like SUSP, Rock Ridge, El Torito, Joilet, Romeo, etc.
     struct ISO9660 : PhysicalFileSystem {
+        static constexpr size_t blockSize = 2048;
         ISO9660(ByteDevice& disk);
         [[nodiscard]] virtual bool IsValid(void) const override;
         [[nodiscard]] virtual bool Create(void) override;

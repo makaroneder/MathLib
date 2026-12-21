@@ -22,7 +22,6 @@ namespace MathLib {
     struct ChemicalReaction : Printable  {
         ChemicalReaction(void);
         ChemicalReaction(const Sequence<ChemicalMolecule>& left, const Sequence<ChemicalMolecule>& right);
-        [[nodiscard]] static Expected<ChemicalReaction> Create(const Sequence<ChemicalMolecule>& input);
         [[nodiscard]] Expected<ChemicalReaction> Balance(void) const;
         [[nodiscard]] virtual String ToString(const Sequence<char>& padding = ""_M) const override;
         [[nodiscard]] bool operator==(const ChemicalReaction& other) const;

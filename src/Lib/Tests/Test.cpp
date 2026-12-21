@@ -17,7 +17,6 @@
 #include "../TLS/TLS.hpp"
 #include "../Math/Matrix.hpp"
 #include "../Math/Sigmoid.hpp"
-#include "../Physics/SIUnits.hpp"
 #include "../Math/Trigonometry.hpp"
 #include "../FileSystem/Cipher/Ar/Ar.hpp"
 #include "../Cryptography/Code/Base64.hpp"
@@ -245,8 +244,6 @@ namespace MathLib {
         TestOperation(test, !Interval<size_t>(1, 3).Contains(4));
         TestOperation(test, Interval<size_t>(1, 3).Clamp(2) == 2);
         TestOperation(test, Interval<size_t>(1, 3).Clamp(4) == 3);
-        TestOperation(test, Kilometre<num_t>(1) == Metre<num_t>(1000));
-        TestOperation(test, (Second<num_t>(1) * Second<num_t>(1)) == Second<num_t>(1).Pow(2));
         TestOperation(test, FloatsEqual<num_t>(matrix_t(1, 1, MakeArray<num_t>(2)).Normalize().GetLength(), 1));
         TestOperation(test, !matrix_t(1, 1, MakeArray<num_t>(0)).Normalize().GetLength());
         TestOperation(test, !matrix_t(1, 1, MakeArray<num_t>(0)).GetInverse().HasValue());

@@ -244,9 +244,9 @@ bool InitACPI(const RSDP* rsdp, bool nmi) {
             if (!cmos) return false;
         }
         else if (!InitRTC(nmi, fadt->rtcCenturyRegister)) return false;
-        MathLib::AML aml = MathLib::AML(fadt->GetDSDT());
-        if (!aml.Run()) LogString("Failed to parse AML\n");
-        else LogString("AML:\n"_M + aml.GetRoot().ToString('\t'_M) + '\n');
+        // MathLib::AML aml = MathLib::AML(fadt->GetDSDT());
+        // if (!aml.Run()) LogString("Failed to parse AML\n");
+        // else LogString("AML:\n"_M + aml.GetRoot().ToString('\t'_M) + '\n');
     }
     else if (!NoFADTInit(nmi)) return false;
     // TODO: Init SMP

@@ -50,7 +50,13 @@ namespace MathLib {
 
         Tree(void) {}
         Tree(const Sequence<char>& name, const T& data) : name(CollectionToString(name)), data(data) {}
+        Tree(const Sequence<char>& name, const T& data, const Tree<T>& child) : name(CollectionToString(name)), data(data), children(MakeArray<Tree<T>>(child)) {}
         Tree(const Sequence<char>& name, const T& data, const Array<Tree<T>>& children) : name(CollectionToString(name)), data(data), children(children) {}
+        [[nodiscard]] size_t GetSize(void) const {
+            size_t ret = 1;
+            for (const Tree<T>& child : children) ret += child.GetSize();
+            return ret;
+        }
         [[nodiscard]] Tree<T> AddNamePostfix(const Sequence<char>& namePostfix) const {
             Tree<T> ret = *this;
             ret.name += namePostfix;

@@ -307,7 +307,7 @@ envs : dict[str, Environment] = {
     }, {
         "static" : Linker(Tool("x86_64-elf-ar", ["-rcs", "@"], [], []), {}),
         "executable" : Linker(Tool("false", [], [], []), {
-            "elf" : baseExec.add(Tool("x86_64-elf-g++", ["-Bsymbolic", "-nostdlib", "-Wl,--gc-sections", "-Wl,--strip-all"], ["-l gcc", f"-Xlinker -Map={buildDir}/os/Kernel.map"], [])),
+            "elf" : baseExec.add(Tool("x86_64-elf-g++", ["-Bsymbolic", "-nostdlib", "-Wl,--gc-sections"], ["-l gcc", f"-Xlinker -Map={buildDir}/os/Kernel.map"], [])),
         }),
     })),
     "binaryAssembler" : Environment({
@@ -449,8 +449,8 @@ AddExecutable("AI", TargetEnvironment(None, None, ["console"]), lambda program :
 AddExecutable("ASL", TargetEnvironment(None, None, ["console"]), lambda program : [f"{dataDir}/ACPI/OS.asl"], [], ["ASL"], [".cpp"])
 AddExecutable("Bencode", TargetEnvironment(None, None, ["console"]), lambda program : [f"{dataDir}/Bencode/ArchLinux.torrent"], [], ["Bencode"], [".cpp"])
 AddExecutable("BNF", TargetEnvironment(None, None, ["console"]), lambda program : [], [], ["BNF"], [".cpp"])
-AddExecutable("IsomerGenerator", TargetEnvironment(None, None, ["console"]), lambda program : ["6"], [], ["Chemistry/IsomerGenerator"], [".cpp"])
-AddExecutable("ReactionBalancer", TargetEnvironment(None, None, ["console"]), lambda program : [f"{dataDir}/Chemistry/All.txt"], [], ["Chemistry/ReactionBalancer"], [".cpp"])
+AddExecutable("IsomerGenerator", TargetEnvironment(None, None, ["console"]), lambda program : [f"{dataDir}/IsomerGenerator/All.json"], [], ["Chemistry/IsomerGenerator"], [".cpp"])
+AddExecutable("ReactionBalancer", TargetEnvironment(None, None, ["console"]), lambda program : [f"{dataDir}/ReactionBalancer/All.txt"], [], ["Chemistry/ReactionBalancer"], [".cpp"])
 AddExecutable("Circuit", TargetEnvironment(None, None, ["console"]), lambda program : [], [], ["Circuit"], [".cpp"])
 AddExecutable("Compiler", TargetEnvironment(None, None, ["console"]), lambda program : [], [], ["Compiler"], [".cpp"])
 AddExecutable("Electricity", TargetEnvironment(None, None, ["console"]), lambda program : [], [], ["Electricity"], [".cpp"])

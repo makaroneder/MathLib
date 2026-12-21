@@ -15,7 +15,6 @@
 
 #include "../../Interfaces/Sequence/ExternArray.hpp"
 #include "../../Cryptography/Compressor/ZLib.hpp"
-#include "../../Physics/SIUnits.hpp"
 #include "AsepriteImageCelChunk.hpp"
 #include "AsepriteChunkHeader.hpp"
 #include "AsepriteFrameHeader.hpp"
@@ -42,7 +41,7 @@ namespace MathLib {
         header.size = sizeof(AsepriteHeader) + header.frames * frame.size;
         if (!file.Write<AsepriteHeader>(header)) return false;
         for (uint32_t i = 0; i < header.frames; i++) {
-            frame.duration = Millisecond<num_t>(Second<num_t>(frames.AtUnsafe(i).duration)).GetValue();
+            frame.duration = frames.AtUnsafe(i).duration / 1000;
             if (!file.Write<AsepriteFrameHeader>(frame) || !file.Write<AsepriteLayerChunk>(layer) || !file.Write<AsepriteImageCelChunk>(celChunk)) return false;
             for (uint32_t y = 0; y < header.height; y++) {
                 for (uint32_t x = 0; x < header.width; x++) {
@@ -73,7 +72,7 @@ namespace MathLib {
                         const AsepriteCelChunk* cel = (const AsepriteCelChunk*)chunk;
                         if (cel->type != AsepriteCelChunk::Type::Raw && cel->type != AsepriteCelChunk::Type::CompressedImage) break;
                         const AsepriteImageCelChunk* img = (const AsepriteImageCelChunk*)cel;
-                        frames.AtUnsafe(i) = Frame(header.width, header.height, Millisecond<num_t>(frame.duration > 0 ? frame.duration : header.speed).ToBaseUnit().GetValue());
+                        frames.AtUnsafe(i) = Frame(header.width, header.height, (frame.duration > 0 ? frame.duration : header.speed) * 1000);
                         const ssize_t maxX = Min<ssize_t>(header.width - img->x, img->width);
                         const ssize_t maxY = Min<ssize_t>(header.height - img->y, img->height);
                         const size_t minX = Max<ssize_t>(-img->x, 0);

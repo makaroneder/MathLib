@@ -18,7 +18,7 @@
 
 namespace MathLib {
     CharBuffer::CharBuffer(void) {
-        size = 1;
+        size = 0;
         buffer = new char[1];
         buffer[0] = '\0';
     }
@@ -52,7 +52,10 @@ namespace MathLib {
         return true;
     }
     bool CharBuffer::Equals(const char* const& other) const {
-        return *this == CharBuffer(other);
+        if (!other) return !size;
+        for (size_t i = 0; i < size; i++)
+            if (buffer[i] != other[i]) return false;
+        return !other[size];
     }
     CharBuffer& CharBuffer::operator+=(const char* other) {
         size_t otherSize = 0;

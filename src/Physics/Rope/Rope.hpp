@@ -27,7 +27,7 @@ struct Rope : MathLib::LineShape<T> {
             lengths.At(i - 1) = (segments.At(i) - segments.At(i - 1)).GetLength();
         }
     }
-    constexpr void Update(const MathLib::Second<T>& dt) {
+    constexpr void Update(const T& dt) {
         for (MathLib::Particle<T>& particle : particles) {
             particle.Accelerate(gravity);
             particle.Update(dt);

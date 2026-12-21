@@ -16,7 +16,6 @@
 #ifndef MathLib_Physics_Particle_H
 #define MathLib_Physics_Particle_H
 #include "../Geometry/LineShape.hpp"
-#include "SIUnits.hpp"
 
 namespace MathLib {
     template <typename T>
@@ -32,10 +31,10 @@ namespace MathLib {
         [[nodiscard]] bool IsFixed(void) const {
             return fixed;
         }
-        virtual void Update(const Second<T>& dt) {
+        virtual void Update(const T& dt) {
             if (!fixed) {
                 const Matrix<T> tmp = this->position;
-                this->position = this->position * 2 - prevPosition + acceleration * dt.Pow(2).GetValue();
+                this->position = this->position * 2 - prevPosition + acceleration * dt * dt;
                 prevPosition = tmp;
                 acceleration = CreateVector<T>(0, 0, 0);
             }

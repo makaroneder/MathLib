@@ -1,0 +1,14 @@
+[
+    {
+        "type": "alkane",
+        "atoms": "6"
+    },
+    {
+        "type": "alkene",
+        "atoms": "6"
+    },
+    {
+        "type": "alkyne",
+        "atoms": "6"
+    }
+]

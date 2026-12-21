@@ -19,34 +19,6 @@
 namespace MathLib {
     ChemicalReaction::ChemicalReaction(void) {}
     ChemicalReaction::ChemicalReaction(const Sequence<ChemicalMolecule>& left, const Sequence<ChemicalMolecule>& right) : left(CollectionToArray<ChemicalMolecule>(left)), right(CollectionToArray<ChemicalMolecule>(right)) {}
-    Expected<ChemicalReaction> ChemicalReaction::Create(const Sequence<ChemicalMolecule>& input) {
-        Array<ChemicalMolecule> ret;
-        if (input.GetSize() == 2) {
-            Array<ChemicalElement> l0 = input.At(0).GetElements();
-            Array<ChemicalElement> l1 = input.At(1).GetElements();
-            if ((input.At(0).IsHydroxide() && input.At(1).IsAcid()) || (input.At(1).IsHydroxide() && input.At(0).IsAcid())) {
-                Array<ChemicalElement>& hydroxide = input.At(0).IsHydroxide() ? l0 : l1;
-                Array<ChemicalElement>& acid = input.At(0).IsAcid() ? l0 : l1;
-                Array<ChemicalElement> elements;
-                for (size_t i = 0; i < hydroxide.GetSize() - 2; i++)
-                    if (!elements.Add(ChemicalElement(hydroxide.At(i), hydroxide.At(i).GetCount() * acid.At(0).GetCount()))) return Expected<ChemicalReaction>();
-                for (size_t i = 1; i < acid.GetSize(); i++)
-                    if (!elements.Add(ChemicalElement(acid.At(i), acid.At(i).GetCount() * hydroxide.At(hydroxide.GetSize() - 1).GetCount()))) return Expected<ChemicalReaction>();
-                if (!ret.Add(ChemicalMolecule(elements, 1))) return Expected<ChemicalReaction>();
-                Array<ChemicalElement> arr = Array<ChemicalElement>(2);
-                arr.At(0) = Hydrogen(2);
-                arr.At(1) = Oxygen(1);
-                if (!ret.Add(ChemicalMolecule(arr, 1))) return Expected<ChemicalReaction>();
-            }
-            else if ((input.At(0).IsMetal() && input.At(1).IsNonMetal()) || (input.At(1).IsMetal() && input.At(0).IsNonMetal())) {
-                Array<ChemicalElement> arr = Array<ChemicalElement>(2);
-                arr.At(0) = ChemicalElement((input.At(0).IsMetal() ? l0 : l1).At(0), 1);
-                arr.At(1) = ChemicalElement((input.At(0).IsNonMetal() ? l0 : l1).At(0), 1);
-                if (!ret.Add(ChemicalMolecule(arr, 1))) return Expected<ChemicalReaction>();
-            }
-        }
-        return ret.GetSize() ? Expected<ChemicalReaction>(ChemicalReaction(input, ret)) : Expected<ChemicalReaction>();
-    }
     Array<ChemicalReactionElement> ChemicalReaction::GetReactionElements(bool left_) const {
         Array<ChemicalReactionElement> elements;
         Array<ChemicalMolecule> molecules = left_ ? left : right;

@@ -84,6 +84,9 @@ namespace MathLib {
         [[nodiscard]] bool Contains(const Sequence<T>& other, size_t start = 0) const {
             return Find(other, start) != SIZE_MAX;
         }
+        [[nodiscard]] bool Contains(const Function<bool, T>& function, size_t start = 0) const {
+            return Find(function, start) != SIZE_MAX;
+        }
         [[nodiscard]] bool StartsWith(const T& value) const {
             return GetSize() && AtUnsafe(0) == value;
         }

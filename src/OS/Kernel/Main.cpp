@@ -107,10 +107,22 @@ extern "C" [[noreturn]] void Main(uintptr_t signature, void* info) {
         MathLib::Array<FileSystemInfo> fileSystems = MathLib::MakeArray<FileSystemInfo>(
             FileSystemInfo(new MathLib::MemoryFileSystem(), "ramfs"_M)
         );
+        LogString("Disks: ");
+        LogString(MathLib::ToString(disks.GetSize()));
+        LogChar('\n');
         for (size_t i = 0; i < disks.GetSize(); i++)
             if (!InitDisk(disks.AtUnsafe(i), MathLib::ToString(i), fileSystems)) MathLib::Panic("Failed to allocate file system");
+        LogString("File systems: {\n");
+        for (FileSystemInfo& fileSystem : fileSystems) {
+            LogChar('\t');
+            LogString(fileSystem.name);
+            LogChar('\n');
+        }
+        LogString("}\n");
         MathLib::Array<MathLib::JSON> configs;
         for (FileSystemInfo& fileSystem : fileSystems) {
+            // FIXME:
+            if (fileSystem.name.StartsWith("iso9660fs"_M)) continue;
             MathLib::JSON json;
             if (json.LoadFromPath(fileSystem, "config/vfs.json"_M) && !configs.Add(json)) MathLib::Panic("Failed to register VFS configuration option");
         }

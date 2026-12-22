@@ -501,6 +501,7 @@ AddExecutable("WebsiteReader", TargetEnvironment(None, None, ["console"]), lambd
 AddExecutable("ModelGenerator", TargetEnvironment(None, None, ["console"]), lambda program : [], [], ["ModelGenerator"], [".cpp"])
 AddExecutable("MapGenerator", TargetEnvironment(None, None, gfxRuntime), lambda program : [], [], ["Games/AAAI/MapGenerator", "Games/AAAI/Shared"], [".cpp"])
 AddExecutable("AAAI", TargetEnvironment(None, None, gfxRuntime), lambda program : [], [], ["Games/AAAI/Game", "Games/AAAI/Shared"], [".cpp"])
+AddExecutable("Assembly", TargetEnvironment(None, None, ["console"]), lambda program : ["nasm", f"{dataDir}/Assembly/Main.txt", f"{buildDir}/Assembly.asm"], [], ["Assembly"], [".cpp"])
 
 if __name__ == "__main__":
     if len(argv) < 2:

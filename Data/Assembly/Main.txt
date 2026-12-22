@@ -1,0 +1,12 @@
+section(".text", {
+    globalLabel(_start, {
+        call(main)
+        set64(reg64(5), reg64(0))
+        set64(reg64(0), 60)
+        externInstruction("syscall")
+    })
+    label(main, {
+        set64(reg64(0), 12)
+        return()
+    })
+})

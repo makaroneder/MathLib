@@ -20,7 +20,7 @@
 #include <Defer.hpp>
 
 void Main(int argc, char** argv, MathLib::FileSystem& fs) {
-    if (argc < 3) MathLib::Panic("Usage: "_M + argv[0] + "<file system> <input file>");
+    if (argc < 3) MathLib::Panic("Usage: "_M + argv[0] + " <file system> <input file>");
     MathLib::File file = fs.Open(MathLib::String(argv[2]), MathLib::OpenMode::Read);
     MathLib::FileSystem* targetFS = nullptr;
     defer({ delete targetFS; });

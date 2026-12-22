@@ -27,7 +27,7 @@ MathLib::FileCipher* GetFileCipher(const MathLib::Sequence<char>& type) {
     return nullptr;
 }
 void Main(int argc, char** argv, MathLib::FileSystem& fs) {
-    if (argc < 3 || !(argc % 2)) MathLib::Panic("Usage: "_M + argv[0] + "<file system> <output file> (<input file> <input file name>)*");
+    if (argc < 3 || !(argc % 2)) MathLib::Panic("Usage: "_M + argv[0] + " <file system> <output file> (<input file> <input file name>)*");
     MathLib::File file = fs.Open(MathLib::String(argv[2]), MathLib::OpenMode::Write);
     MathLib::CipherFileSystem cipher = MathLib::CipherFileSystem(file, GetFileCipher(MathLib::String(argv[1])), MathLib::CipherKey());
     if (!cipher.Create()) MathLib::Panic("Failed to create file system");

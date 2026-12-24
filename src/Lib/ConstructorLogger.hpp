@@ -26,7 +26,7 @@ namespace MathLib {
         ConstructorLogger(void);
         ConstructorLogger(const ConstructorLogger& other);
         ConstructorLogger(ConstructorLogger&& other);
-        ~ConstructorLogger(void);
+        virtual ~ConstructorLogger(void) override;
         ConstructorLogger& operator=(const ConstructorLogger& other);
         ConstructorLogger& operator=(ConstructorLogger&& other);
         [[nodiscard]] virtual bool LessThanEqual(const ConstructorLogger& other) const override;

@@ -18,11 +18,21 @@
 #include "AssemblyOutput.hpp"
 
 struct Nasm : AssemblyOutput {
+    enum class Mode : uint8_t {
+        Real16,
+        Protected32,
+        Long64,
+    };
+    Nasm(Mode mode);
     [[nodiscard]] virtual bool Encode(const MathLib::ParserNode& node, MathLib::ByteDevice& output) const override;
 
     private:
+    Mode mode;
+
+    [[nodiscard]] uint8_t GetPointerSize(void) const;
     [[nodiscard]] bool WriteString(const MathLib::ParserNode& node, MathLib::ByteDevice& output) const;
-    [[nodiscard]] bool EncodeValue(const MathLib::ParserNode& node, MathLib::ByteDevice& output) const;
+    [[nodiscard]] bool WriteIdentifier(const MathLib::ParserNode& node, MathLib::ByteDevice& output) const;
+    [[nodiscard]] bool EncodeValue(const MathLib::ParserNode& node, MathLib::ByteDevice& output, uint8_t bits) const;
     [[nodiscard]] bool EncodeInternal(const MathLib::ParserNode& node, MathLib::ByteDevice& output, const MathLib::String& padding) const;
 };
 

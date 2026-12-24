@@ -62,7 +62,9 @@ void Main(int argc, char** argv, MathLib::FileSystem& fs) {
     LogChar('\n');
     MathLib::File output = fs.Open(MathLib::String(argv[3]), MathLib::OpenMode::Write);
     AssemblyOutput* assembly = nullptr;
-    if ("nasm"_M == argv[1]) assembly = new Nasm();
+    if ("nasm16"_M == argv[1]) assembly = new Nasm(Nasm::Mode::Real16);
+    else if ("nasm32"_M == argv[1]) assembly = new Nasm(Nasm::Mode::Protected32);
+    else if ("nasm64"_M == argv[1]) assembly = new Nasm(Nasm::Mode::Long64);
     else MathLib::Panic("Unknown type");
     defer(delete assembly);
     if (!assembly->Encode(node, output)) MathLib::Panic("Failed to compile assembly");
